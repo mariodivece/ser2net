@@ -45,6 +45,24 @@ serial:
 
 Make sure you start/restart the Zigbee2MQTT add-on/service.
 
+### Connecting Home Assistant ZHA to UnoSer2Net
+
+1. In `unoser2net.json`, set `PortName` to the coordinator's serial port and configure the coordinator's baud rate, data bits, parity, and stop bits. Set `ServerIP` to an address on the bridge host that Home Assistant can reach and choose a `ServerPort`. Keep the raw TCP listener on a trusted network.
+2. In Home Assistant, open **Settings → Devices & services → Add integration → Zigbee Home Automation**. Choose manual entry for the serial device path and enter `socket://bridge.example:20108`. Replace the example host and port with the bridge's reachable address and listener port.
+3. Select the radio type that matches the firmware. Use **znp** for TI Z-Stack ZNP or compatible firmware. Set the matching serial speed if prompted and select the flow control required by the adapter. The bridge controls the physical serial port settings. See the [Home Assistant ZHA setup guide](https://www.home-assistant.io/integrations/zha/) for the current setup screens.
+
+Only one application should use the coordinator at a time. Release the coordinator from Zigbee2MQTT or any other client before starting ZHA setup.
+
+#### Optional ZNP connectivity check
+
+With ZHA and other coordinator clients disconnected, run this from a Windows machine that can reach the bridge. The script works with Windows PowerShell 5.1 and sends `SYS_PING` and `SYS_VERSION` on a single TCP connection. It checks the complete reply frames, command IDs, payload lengths and XOR checksums. The timeout applies separately to the TCP connection and to each request.
+
+```powershell
+.\Support\Test-ZnpConnection.ps1 -Server bridge.example -Port 20108 -TimeoutSeconds 5
+```
+
+Expect a `PASS` line for each reply. On failure, the script identifies the stage and exits with code 1. A TCP connection timeout points to the listener or network path. A response timeout after connecting warrants checking the serial settings and coordinator firmware. A successful check confirms ZNP communication through the bridge. Resume ZHA afterward to verify Zigbee operation.
+
 ## Important Notices
 
   - As of right now, there is no plan to support SSL or [RFC2217](https://datatracker.ietf.org/doc/html/rfc2217).
